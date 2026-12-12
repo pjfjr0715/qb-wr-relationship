@@ -1,0 +1,8 @@
+# Downloaded nflverse data (re-fetched by run.R)
+data/
+
+# R session files
+.Rhistory
+.RData
+.Rproj.user/
+.Renviron
