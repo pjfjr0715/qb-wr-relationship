@@ -17,7 +17,7 @@ R-squared of about 0.31 between QB passing yards and WR1 fantasy points) and a
 headline finding that **receivers lift quarterbacks more than quarterbacks lift
 receivers**.
 
-Rebuilding it for the 2027 season, I found the original code never actually
+Updating it for the 2027 season, I found the original code never actually
 compared consecutive seasons. Each join renamed `season` to `prev_season` but
 then matched `season == prev_season`, pairing every team with **itself in the
 same season**:
