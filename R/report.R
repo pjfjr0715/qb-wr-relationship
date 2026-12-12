@@ -77,6 +77,33 @@ chart_projections <- function(proj, base_season, weeks) {
     chart_theme()
 }
 
+chart_change_effects <- function(ch) {
+  b <- ch$boot
+  d <- tibble::tibble(
+    label = factor(ch$fits$label, levels = rev(ch$fits$label)),
+    est = c(b$a, b$b) * 100, lo = c(b$a_lo, b$b_lo) * 100, hi = c(b$a_hi, b$b_hi) * 100,
+    n = ch$fits$n_changes
+  )
+  ggplot2::ggplot(d, ggplot2::aes(est, label)) +
+    ggplot2::geom_vline(xintercept = 0, colour = INK$text_2, linewidth = 0.4, linetype = "64") +
+    ggplot2::geom_segment(ggplot2::aes(x = lo, xend = hi, yend = label),
+                          colour = SERIES[1], alpha = 0.35, linewidth = 3, lineend = "round") +
+    ggplot2::geom_point(colour = SERIES[1], size = 3.5) +
+    # Labels sit past the right end of each interval, clear of the zero line.
+    ggplot2::geom_text(ggplot2::aes(x = hi, label = sprintf("%+.0f%%  (%d changes)", est, n)),
+                       hjust = -0.12, size = 3.5, colour = INK$text) +
+    ggplot2::annotate("text", x = 0, y = 0.45, label = "No effect", hjust = -0.1,
+                      size = 3.2, colour = INK$text_2) +
+    ggplot2::scale_y_discrete(expand = ggplot2::expansion(add = c(0.6, 0.6))) +
+    ggplot2::scale_x_continuous(expand = ggplot2::expansion(mult = c(0.05, 0.3))) +
+    ggplot2::labs(
+      # Neutral title: the result can change when the data is updated.
+      title = "How much does a change at one position move the player who stayed?",
+      subtitle = "Effect of a typical-sized change, as % of the stayer's typical year-to-year swing; bar = 95% bootstrap interval",
+      x = "Effect of a typical change (% of a typical year-to-year swing)", y = NULL) +
+    chart_theme()
+}
+
 save_chart <- function(plot, path, height = 6) {
   ggplot2::ggsave(path, plot, width = 9, height = height, dpi = 150, bg = INK$surface)
 }
@@ -115,12 +142,34 @@ results_markdown <- function(res) {
                               `R-sq, role history only` = fmt(r_squared_role_only),
                               `R-sq, + QB YPG` = fmt(r_squared_with_qb))),
     "", "![Tiers](output/tiers.png)", "",
+    change_markdown(res$changes), "",
     sprintf("### %d projections (provisional)", res$base_season + 1), "",
     md_table(dplyr::transmute(top, Team = team, QB = qb, `QB YPG` = fmt(pass_ypg, 1),
                               `WR1 PPG` = fmt(wr1_ppg, 1),
                               `80% interval` = paste0(fmt(wr1_lo, 1), "-", fmt(wr1_hi, 1)))),
     "", "Full table: [output/projections.csv](output/projections.csv)", "",
     "![Projections](output/projections.png)"
+  )
+}
+
+change_markdown <- function(ch) {
+  f <- ch$fits; b <- ch$boot
+  c(
+    "### Which side drives the other? (change analysis)", "",
+    md_table(tibble::tibble(
+      Change = f$label, `Changes (n)` = f$n_changes, `Stayers (n)` = f$n,
+      `Typical change` = c(sprintf("%s QB YPG", fmt(f$typical_change[1], 0)),
+                           sprintf("%s WR1 PPG", fmt(f$typical_change[2], 1))),
+      `Effect on stayer` = c(sprintf("%s WR PPG", fmt(f$typical_effect[1], 1)),
+                             sprintf("%s QB YPG", fmt(f$typical_effect[2], 1))),
+      `% of typical swing` = paste0(fmt(f$std_effect * 100, 0), "%"),
+      `p-value` = fmt_p(f$p_value))),
+    "",
+    sprintf(paste("The QB direction is larger by %s points (95%% bootstrap interval %s to %s);",
+                  "it came out larger in %s%% of %s resamples."),
+            fmt(b$diff * 100, 0), fmt(b$diff_lo * 100, 0), fmt(b$diff_hi * 100, 0),
+            fmt(b$share_a_bigger * 100, 0), format(ch$reps, big.mark = ",")),
+    "", "![Change analysis](output/change_effects.png)"
   )
 }
 
@@ -132,6 +181,11 @@ write_outputs <- function(res, dir = OUTPUT_DIR) {
   readr::write_csv(res$projections, file.path(dir, "projections.csv"))
   save_chart(chart_before_after(res$compare), file.path(dir, "before_after.png"), 5.5)
   save_chart(chart_tiers(res$tiers), file.path(dir, "tiers.png"), 5.5)
+  readr::write_csv(dplyr::bind_cols(res$changes$fits,
+                                    tibble::tibble(ci_lo = c(res$changes$boot$a_lo, res$changes$boot$b_lo),
+                                                   ci_hi = c(res$changes$boot$a_hi, res$changes$boot$b_hi))),
+                   file.path(dir, "changes.csv"))
+  save_chart(chart_change_effects(res$changes), file.path(dir, "change_effects.png"), 4)
   save_chart(chart_projections(res$projections, res$base_season, res$weeks),
              file.path(dir, "projections.png"), 8)
 }

@@ -40,15 +40,20 @@ primary_qbs <- function(totals, min_games, min_attempts) {
     dplyr::select(season, team, player_id, player, games, attempts, pass_ypg, qb_ppg)
 }
 
-ranked_receivers <- function(totals, min_games, min_targets) {
+receiver_seasons <- function(totals, min_games, min_targets) {
+  # Every qualifying WR/TE season, whatever his rank on the team.
   totals |>
     dplyr::filter(position %in% c("WR", "TE"), games >= min_games, targets >= min_targets) |>
+    dplyr::mutate(rec_ppg = receiving_ppr(receptions, receiving_yards, receiving_tds,
+                                          receiving_fumbles_lost) / games)
+}
+
+ranked_receivers <- function(totals, min_games, min_targets) {
+  receiver_seasons(totals, min_games, min_targets) |>
     dplyr::arrange(dplyr::desc(targets), dplyr::desc(receiving_yards)) |>
     dplyr::mutate(rank = dplyr::row_number(), .by = c(season, team, position)) |>
     dplyr::mutate(role = paste0(position, rank)) |>
     dplyr::filter(role %in% c("WR1", "WR2", "WR3", "TE1")) |>
-    dplyr::mutate(rec_ppg = receiving_ppr(receptions, receiving_yards, receiving_tds,
-                                          receiving_fumbles_lost) / games) |>
     dplyr::select(season, team, player_id, player, role, games, targets, rec_ppg)
 }
 

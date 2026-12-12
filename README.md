@@ -81,6 +81,17 @@ _Same season_ is the original join method rerun on this data; it differs slightl
 
 ![Tiers](output/tiers.png)
 
+### Which side drives the other? (change analysis)
+
+| Change | Changes (n) | Stayers (n) | Typical change | Effect on stayer | % of typical swing | p-value |
+|---|---|---|---|---|---|---|
+| New QB -> returning WR1 | 21 | 172 | 45 QB YPG | 1.7 WR PPG | 50% | 0.021 |
+| New WR1 -> returning QB | 25 | 118 | 5.4 WR1 PPG | 2.9 QB YPG | 9% | 0.623 |
+
+The QB direction is larger by 41 points (95% bootstrap interval -12 to 90); it came out larger in 93% of 2,000 resamples.
+
+![Change analysis](output/change_effects.png)
+
 ### 2027 projections (provisional)
 
 | Team | QB | QB YPG | WR1 PPG | 80% interval |
@@ -102,9 +113,12 @@ Full table: [output/projections.csv](output/projections.csv)
   seasons, the relationships are real (statistically significant) but small:
   last season's QB explains only a few percent of the variance in this season's
   receiver production.
-- **Neither direction clearly dominates.** After the fix, receivers → QB and
-  QB → WR1 have similar correlations. The original "receivers matter more"
-  headline doesn't hold.
+- **Correlations can't settle direction; the change analysis leans toward the
+  QB.** After the fix, receivers → QB and QB → WR1 have similar correlations,
+  so the original "receivers matter more" headline doesn't hold. Looking
+  instead at teams where only one side changed, a new QB moves a returning
+  WR1 much more than a new WR1 moves a returning QB. With only a couple of
+  dozen outside arrivals per direction, the gap is suggestive, not conclusive.
 - **Last season's production in a role is the better predictor.** Adding QB
   volume to a model that already knows last season's WR1 output barely raises
   R-squared, so QB volume is a modest tiebreaker, not a driver.
@@ -125,6 +139,15 @@ Full table: [output/projections.csv](output/projections.csv)
   same role as a control.
 - **Projections:** each role's history fit applied to the base season's QB
   passing volume, with 80% prediction intervals.
+- **Change analysis:** teams where the starting QB changed but the WR1
+  stayed (and vice versa). The newcomer's quality is his previous season
+  **on another team**, minus his predecessor's, so it isn't tangled up with
+  the stayer's own numbers. Rookies and internal promotions have no outside
+  track record and are excluded. The stayer's change is regressed on that
+  quality change, controlling for his previous level (regression to the
+  mean). Each direction's effect of a typical-sized change is expressed as a
+  share of the stayer's typical year-to-year swing, and the two are compared
+  with 2,000 bootstrap resamples.
 
 Changes from the 2025 version besides the join fix: official per-player
 targets and attempts from weekly stats instead of counting play-by-play rows,
@@ -135,7 +158,9 @@ season only, and every number in this README generated from the code.
 
 testthat suite covering scoring, season totals, QB and receiver selection, the
 season-pairing fix, regression outputs (including the R-squared symmetry that
-broke the original comparison), tiers, projections and the README generator.
+broke the original comparison), tiers, projections, the change analysis
+(outside arrivals only, promotions and rookies excluded, bootstrap
+reproducibility) and the README generator.
 Tests use small synthetic data and never download anything.
 
 ```r
@@ -165,6 +190,7 @@ R/season.R     scoring, season totals, primary QBs, receiver roles
 R/pairs.R      season pairing (the fix)
 R/models.R     regressions and QB tiers
 R/analysis.R   both directions, before/after, controls, tiers, projections
+R/changes.R    QB-change and WR1-change analysis, bootstrap comparison
 R/report.R     charts, CSVs, generated README section
 R/format.R     number formatting and README markers
 tests/         testthat suite

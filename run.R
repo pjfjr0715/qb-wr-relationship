@@ -18,6 +18,7 @@ res <- list(
   compare     = compare_joins(qbs, ranked, team_rec, ROLES),
   controlled  = purrr::list_rbind(purrr::map(ROLES, \(r) qb_effect_controlled(qbs, ranked, team_rec, r))),
   tiers       = tier_table(qbs, ranked, ROLES),
+  changes     = change_analysis(qbs, ranked, receiver_seasons(hist, MIN_GAMES, REC_MIN_TARGETS)),
   projections = project_receivers(qbs, ranked, base_qbs, ROLES),
   history = HISTORY_SEASONS, base_season = BASE_SEASON, weeks = weeks, run_date = Sys.Date()
 )
